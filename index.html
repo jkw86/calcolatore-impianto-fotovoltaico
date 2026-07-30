@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#12342A">
+<title>Calcolatore Fotovoltaico + Accumulo</title>
+<style>
+:root{--dark:#12342A;--forest:#2C7A4B;--forest2:#57A773;--moss:#7FBF9A;--gold:#E0A33E;--navy:#1F4E79;--ink:#233;--grey:#6B7780;--line:#dfe6e2;--card:#EAF3EE;--goldbg:#FBF1DD;--bg:#f4f7f5;}
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:var(--bg);-webkit-text-size-adjust:100%}
+.wrap{max-width:1080px;margin:0 auto;padding:14px}
+header.top{background:var(--dark);color:#fff;border-radius:16px;padding:18px;margin-bottom:14px}
+header.top h1{margin:0;font-size:20px}
+header.top p{margin:4px 0 0;color:#C9E3D4;font-size:13px}
+.verdict{border-radius:14px;padding:14px 16px;color:#fff;font-weight:800;font-size:18px;text-align:center;margin-bottom:12px;background:var(--forest)}
+.grid{display:grid;gap:10px}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.kpi .v{font-size:22px;font-weight:800;color:var(--navy);line-height:1.1}
+.kpi .l{font-size:12px;color:var(--grey);margin-top:4px}
+.kpi .stars{font-size:13px;letter-spacing:1px;margin-top:4px;color:var(--gold)}
+.kpi .jud{display:inline-block;margin-top:5px;font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px}
+.sec{background:#fff;border:1px solid var(--line);border-radius:14px;margin:12px 0;overflow:hidden}
+.sec>summary{cursor:pointer;list-style:none;padding:13px 15px;font-weight:700;color:var(--navy);display:flex;justify-content:space-between;align-items:center}
+.sec>summary::-webkit-details-marker{display:none}
+.sec>summary .chev{color:var(--grey);font-weight:400;transition:transform .2s}
+.sec[open]>summary .chev{transform:rotate(90deg)}
+.fields{padding:6px 15px 15px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.f label{display:block;font-size:12.5px;margin-bottom:4px;font-weight:600}
+.f .u{color:var(--grey);font-weight:400}
+.f input{width:100%;padding:11px 12px;border:1px solid #cdd8d1;border-radius:10px;font-size:16px;background:#F7FBF8;color:var(--navy);font-weight:700}
+.f input:focus{outline:2px solid var(--forest2);border-color:var(--forest2);background:#fff}
+.f .hint{font-size:11px;color:var(--grey);margin-top:3px}
+.ro input{background:#eef2f0;color:#555}
+.falda{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:0 15px 10px;background:#fbfdfc}
+.falda .fh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.falda .fh b{color:var(--forest)}
+.falda .fields{padding:0;grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.faldeTot{margin:0 15px 10px;padding:10px 12px;background:var(--card);border-radius:10px;font-weight:700;color:var(--navy);font-size:14px}
+.charts{display:grid;gap:12px;grid-template-columns:1fr}
+@media(min-width:760px){.charts{grid-template-columns:1fr 1fr}}
+.chartcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:12px}
+.chartcard h3{margin:0 0 8px;font-size:14px;color:var(--navy)}
+canvas{width:100%;height:auto;display:block}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 12px;align-items:center}
+button.btn{border:0;border-radius:10px;padding:11px 14px;font-size:14px;font-weight:700;cursor:pointer}
+.btn.primary{background:var(--forest);color:#fff}.btn.gold{background:var(--gold);color:#3A2A06}
+.btn.ghost{background:#fff;border:1px solid var(--line);color:var(--navy)}
+.btn.mini{padding:7px 10px;font-size:12.5px}
+.btn.del{background:#fdeaea;color:#a1352f}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 14px;font-weight:700;color:var(--navy);cursor:pointer}
+.seg button.on{background:var(--forest);color:#fff}
+.pvgis{margin:0 15px 12px;padding:10px 12px;background:#f2f6f9;border-radius:10px}
+.pvgis .msg{font-size:12.5px;margin-top:8px;color:var(--ink)}
+footer{margin:18px 0 40px;font-size:11.5px;color:var(--grey);line-height:1.5}
+.small{font-size:11px;color:var(--grey)}
+@media print{.sec,.toolbar,.pvgis .row{display:none!important}.chartcard,.kpi{break-inside:avoid}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>☀️ Fotovoltaico + accumulo — Calcolatore</h1>
+    <p>Strumento generico. Inserisci i dati: risultati e grafici si aggiornano da soli. Puoi gestire più falde del tetto.</p>
+  </header>
+  <div class="verdict" id="verdict">—</div>
+  <div class="grid kpis" id="kpis"></div>
+  <div class="toolbar">
+    <span class="seg" id="horizonSeg"><button data-h="25" class="on">25 anni</button><button data-h="40">40 anni</button></span>
+    <button class="btn ghost" onclick="window.print()">🖨️ Stampa / PDF</button>
+    <button class="btn ghost" id="resetBtn">↺ Ripristina</button>
+  </div>
+  <div class="charts">
+    <div class="chartcard"><h3 id="cumTitle">Guadagno cumulato</h3><canvas id="cumChart" height="240"></canvas></div>
+    <div class="chartcard"><h3>Copertura della rata (anni 1–8)</h3><canvas id="copChart" height="240"></canvas></div>
+    <div class="chartcard"><h3>Flusso netto annuo</h3><canvas id="flowChart" height="240"></canvas></div>
+    <div class="chartcard"><h3>Ripartizione energia — anno 1</h3><canvas id="pieChart" height="240"></canvas></div>
+  </div>
+  <div id="form"></div>
+  <footer id="footer"></footer>
+</div>
+<script>
+"use strict";
+const PCT=new Set(["degr","autosuff","cresc_prezzo","cresc_imm","quota_cond","quota_prod","aliquota","tax_imm","cresc_om","disc"]);
+const DEF={
+  degr:0.4, consumo:3500, autosuff:70,
+  prezzo:0.30, cresc_prezzo:3.1, val_imm:0.10, cresc_imm:1,
+  quota_cond:40, tariffa_cer:0.11, quota_prod:100, durata_cer:20,
+  aliquota:50, durata_detr:10, tax_imm:35,
+  om:80, cresc_om:2, anno_rin1:15, costo_rin1:4000, anno_rin2:30, costo_rin2:3000,
+  capex:12000, importo_finanziato:12000, importo_dovuto:15000, n_rate:84,
+  disc:3, lat:45.0, lon:9.0, loss:14
+};
+const newFalda=()=>({kwp:3, tilt:30, azimuth:0, resa:1250});
+const DEFAULT_FALDE=()=>[{kwp:6,tilt:30,azimuth:0,resa:1250}];
+const SECTIONS=[
+  {t:"🔌 Consumi", f:[["consumo","Consumo elettrico","kWh/anno",50,"dalla bolletta"],["autosuff","Autosufficienza","%",1,"quota consumo coperta da FV+accumulo"]]},
+  {t:"💶 Prezzi energia", f:[["prezzo","Prezzo energia acquistata","€/kWh",0.01,""],["cresc_prezzo","Crescita prezzo","%/anno",0.1,"media storica ~3%"],["val_imm","Valore energia immessa","€/kWh",0.01,"Ritiro Dedicato / PUN"],["cresc_imm","Crescita valore immesso","%/anno",0.1,""]]},
+  {t:"🤝 Comunità Energetica (CER)", f:[["quota_cond","Quota condivisione","% immesso",1,"tipico 30–60%"],["tariffa_cer","Tariffa incentivante","€/kWh",0.01,"0,06–0,12"],["quota_prod","Quota incentivo a te","%",1,"da statuto CER"],["durata_cer","Durata incentivo","anni",1,"20 anni"]]},
+  {t:"🧾 Incentivi e fisco", f:[["aliquota","Detrazione fiscale","%",1,"es. 50%"],["durata_detr","Recupero detrazione","anni",1,"10 quote"],["tax_imm","Tassazione energia immessa","%",1,"IRPEF su vendita in rete"]]},
+  {t:"🔧 Costi e rinnovi", f:[["om","Manutenzione (O&M)","€/anno",10,""],["cresc_om","Crescita O&M","%/anno",0.1,""],["anno_rin1","Anno 1ª sost. accumulo","anno",1,""],["costo_rin1","Costo 1ª sostituzione","€",100,""],["anno_rin2","Anno 2ª sost. accumulo","anno",1,"su 40 anni"],["costo_rin2","Costo 2ª sostituzione","€",100,""]]},
+  {t:"🏦 Costo e finanziamento", rata:true, f:[["capex","Costo impianto (CAPEX)","€ IVA incl.",100,""],["importo_finanziato","Importo finanziato","€",100,"0 se paghi in contanti"],["importo_dovuto","Importo dovuto (totale)","€",100,"capitale+interessi+spese"],["n_rate","Numero rate","mesi",1,""]]},
+  {t:"⚙️ Parametri finanziari", f:[["disc","Tasso di sconto (VAN)","%",0.1,"~3%"]]}
+];
+
+let loaded=load();
+let S=Object.assign({},DEF,loaded||{});
+S.falde=(loaded&&Array.isArray(loaded.falde)&&loaded.falde.length)?loaded.falde:DEFAULT_FALDE();
+let horizon=25;
+
+function load(){try{const j=localStorage.getItem("calcFVgen");return j?JSON.parse(j):null;}catch(e){return null;}}
+function save(){try{localStorage.setItem("calcFVgen",JSON.stringify(S));}catch(e){}}
+
+function num(v){v=parseFloat(v);return isNaN(v)?0:v;}
+function totalKWp(){return S.falde.reduce((a,f)=>a+num(f.kwp),0);}
+function prod1(){return S.falde.reduce((a,f)=>a+num(f.kwp)*num(f.resa),0);}
+function P(){const g=k=>{let v=num(S[k]);return PCT.has(k)?v/100:v;};const p={};for(const k in DEF)p[k]=g(k);p.kWp=totalKWp();p.prod1=prod1();p.rata=p.n_rate>0?p.importo_dovuto/p.n_rate:0;return p;}
+function yearFlow(p,t){
+  const prod=p.prod1*Math.pow(1-p.degr,t-1);
+  const autoc=Math.min(p.autosuff*p.consumo,prod),imm=prod-autoc;
+  const risp=autoc*p.prezzo*Math.pow(1+p.cresc_prezzo,t-1);
+  const ric=imm*p.val_imm*Math.pow(1+p.cresc_imm,t-1);
+  const cer=(t<=p.durata_cer)?imm*p.quota_cond*p.tariffa_cer*p.quota_prod:0;
+  const om=p.om*Math.pow(1+p.cresc_om,t-1);
+  const rin=(t===Math.round(p.anno_rin1)?p.costo_rin1:0)+(t===Math.round(p.anno_rin2)?p.costo_rin2:0);
+  const det=(t<=p.durata_detr)?(p.capex*p.aliquota/p.durata_detr):0;
+  const tax=ric*p.tax_imm;
+  return {prod,autoc,imm,risp,ric,cer,om,rin,det,tax,flusso:risp+ric+cer-om-rin+det-tax};
+}
+function irr(cfs){let lo=-0.9,hi=2.0;const npv=r=>cfs.reduce((a,cf,i)=>a+cf/Math.pow(1+r,i),0);let flo=npv(lo);for(let k=0;k<300;k++){let mid=(lo+hi)/2,fm=npv(mid);if(Math.abs(fm)<1e-7)return mid;if((flo>0)!==(fm>0))hi=mid;else{lo=mid;flo=fm;}}return(lo+hi)/2;}
+function agg(p,h){let L=-p.capex,van=-p.capex,K=[-p.capex],payYear=null,cum=[-p.capex],flows=[];for(let t=1;t<=h;t++){const f=yearFlow(p,t);L+=f.flusso;van+=f.flusso/Math.pow(1+p.disc,t);K.push(f.flusso);cum.push(L);flows.push(f.flusso);if(payYear===null&&L>=0)payYear=t;}return{g:L,van,tir:irr(K),roi:p.capex>0?L/p.capex:0,payYear:payYear||('>'+h),cum,flows};}
+function compute(){const p=P();const r25=agg(p,25),r40=agg(p,40);const f1=yearFlow(p,1);const rataY=p.rata*12;const base1=f1.risp+f1.ric+f1.cer-f1.om+f1.det-f1.tax;const cop1=rataY>0?base1/rataY:(base1>0?9:0);const net1=base1/12-p.rata;const cop=[];for(let t=1;t<=8;t++){const f=yearFlow(p,t);const b=f.risp+f.ric+f.cer-f.om+f.det-f.tax;cop.push(rataY>0?b/rataY:(b>0?1.5:0));}return{p,r25,r40,cop1,net1,cop,f1,costoNetto:p.capex-(p.capex*p.aliquota)};}
+
+function scoreTIR(x){return x>=.2?5:x>=.15?4:x>=.1?3:x>=.06?2:1;}
+function scorePay(x){x=(typeof x==='number')?x:99;return x<=5?5:x<=8?4:x<=12?3:x<=18?2:1;}
+function scoreROI(x){return x>=5?5:x>=3?4:x>=2?3:x>=1?2:1;}
+function scoreVAN(x){return x>=50000?5:x>=30000?4:x>=10000?3:x>0?2:1;}
+function scoreCop(x){return x>=1.3?5:x>=1.1?4:x>=1?3:x>=.85?2:1;}
+function scoreNet(x){return x>=80?5:x>=40?4:x>=0?3:x>=-30?2:1;}
+const JUD=["Da valutare","Sufficiente","Buono","Molto buono","Eccellente"];
+const JCOL=[["#F4B7B5","#7A1F1C"],["#FBE08A","#6B4E00"],["#C6E7CE","#1E4620"],["#57A773","#fff"],["#2E7D32","#fff"]];
+function stars(s){return "★★★★★".slice(0,s)+"☆☆☆☆☆".slice(0,5-s);}
+const eur=n=>Math.round(n).toLocaleString('it-IT')+' €';
+const eurM=n=>(n>=0?'+':'')+Math.round(n).toLocaleString('it-IT')+' €';
+const pct=n=>(n*100).toFixed(1).replace('.',',')+'%';
+const pct0=n=>Math.round(n*100)+'%';
+
+function kpiCard(v,l,s){const[bg,fg]=JCOL[s-1];return `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div><div class="stars">${stars(s)}</div><div class="jud" style="background:${bg};color:${fg}">${JUD[s-1]}</div></div>`;}
+function render(){
+  const R=compute();
+  const overall=Math.round((scoreTIR(R.r25.tir)+scorePay(R.r25.payYear)+scoreROI(R.r25.roi)+scoreVAN(R.r25.van)+scoreCop(R.cop1)+scoreNet(R.net1))/6);
+  const vd=document.getElementById('verdict');vd.textContent="VALUTAZIONE COMPLESSIVA:  "+JUD[overall-1].toUpperCase();vd.style.background=JCOL[overall-1][0];vd.style.color=(overall>=4?'#fff':'#233');
+  document.getElementById('kpis').innerHTML=
+    kpiCard(R.r25.payYear+" anni","Tempo di ritorno",scorePay(R.r25.payYear))+
+    kpiCard(eur(R.r25.g),"Guadagno 25 anni",scoreVAN(R.r25.van))+
+    kpiCard(pct(R.r25.tir),"TIR (rend. annuo)",scoreTIR(R.r25.tir))+
+    kpiCard(eur(R.r25.van),"VAN a 25 anni",scoreVAN(R.r25.van))+
+    kpiCard(pct0(R.cop1),"Copertura rata anno 1",scoreCop(R.cop1))+
+    kpiCard(eurM(R.net1)+"/mese","Netto in tasca (anno 1)",scoreNet(R.net1))+
+    kpiCard(eur(R.costoNetto),"Costo netto (dopo detr.)",3)+
+    kpiCard(R.r25.roi.toFixed(1).replace('.',',')+"x","ROI a 25 anni",scoreROI(R.r25.roi));
+  const rr=horizon===40?R.r40:R.r25;
+  document.getElementById('cumTitle').textContent="Guadagno cumulato a "+horizon+" anni  ·  "+eur(rr.g);
+  drawLine(document.getElementById('cumChart'),rr.cum,rr.payYear);
+  drawBars(document.getElementById('copChart'),[1,2,3,4,5,6,7,8],R.cop.map(x=>x*100),{ref:100});
+  drawBars(document.getElementById('flowChart'),rr.flows.map((_,i)=>i+1),rr.flows,{money:true});
+  drawPie(document.getElementById('pieChart'),R.f1.autoc,R.f1.imm);
+  const ft=document.getElementById('faldeTot');
+  if(ft)ft.innerHTML="Potenza totale: <b>"+totalKWp().toFixed(2).replace('.',',')+" kWp</b> &nbsp;·&nbsp; Produzione anno 1: <b>"+Math.round(prod1()).toLocaleString('it-IT')+" kWh</b>";
+  document.getElementById('footer').innerHTML="<b>A 40 anni (riferimento):</b> guadagno "+eur(R.r40.g)+" · VAN "+eur(R.r40.van)+". Rata: "+eur(R.p.rata)+"/mese. Numeri al netto del "+Math.round(R.p.tax_imm*100)+"% di tasse sull'energia immessa.<br><br><span class='small'>Strumento generico con valori di esempio: inserisci i tuoi dati. Le proiezioni a lungo termine sono incerte (specie la crescita del prezzo dell'energia). Non è consulenza fiscale o finanziaria. Produzione stimabile con PVGIS (Commissione UE). App offline: aggiungibile alla schermata Home.</span>";
+  save();
+}
+
+function setup(cv){const dpr=window.devicePixelRatio||1;const w=cv.clientWidth||cv.parentNode.clientWidth-24;const h=240;cv.width=w*dpr;cv.height=h*dpr;cv.style.height=h+'px';const c=cv.getContext('2d');c.setTransform(dpr,0,0,dpr,0,0);c.clearRect(0,0,w,h);return{c,w,h};}
+function niceNum(x){const e=Math.pow(10,Math.floor(Math.log10(Math.abs(x)||1)));const f=x/e;let nf=f<1.5?1:f<3?2:f<7?5:10;return nf*e;}
+function drawLine(cv,cum,payYear){const{c,w,h}=setup(cv);const padL=54,padR=10,padT=12,padB=22;const n=cum.length;const min=Math.min(0,...cum),max=Math.max(...cum,0);const X=i=>padL+(w-padL-padR)*i/(n-1);const Y=v=>padT+(h-padT-padB)*(1-(v-min)/((max-min)||1));c.strokeStyle='#eef1ef';c.fillStyle='#8a97a0';c.font='10px sans-serif';c.textAlign='right';const step=niceNum((max-min)/4);for(let g=Math.ceil(min/step)*step;g<=max;g+=step){c.beginPath();c.moveTo(padL,Y(g));c.lineTo(w-padR,Y(g));c.stroke();c.fillText((g/1000).toFixed(0)+'k',padL-6,Y(g)+3);}c.strokeStyle='#b9c3bd';c.beginPath();c.moveTo(padL,Y(0));c.lineTo(w-padR,Y(0));c.stroke();c.beginPath();c.moveTo(X(0),Y(cum[0]));for(let i=1;i<n;i++)c.lineTo(X(i),Y(cum[i]));c.lineTo(X(n-1),Y(0));c.lineTo(X(0),Y(0));c.closePath();c.fillStyle='rgba(127,191,154,.35)';c.fill();c.beginPath();c.moveTo(X(0),Y(cum[0]));for(let i=1;i<n;i++)c.lineTo(X(i),Y(cum[i]));c.strokeStyle='#2C7A4B';c.lineWidth=2.5;c.stroke();if(typeof payYear==='number'){c.fillStyle='#E0A33E';c.beginPath();c.arc(X(payYear),Y(cum[payYear]),4,0,7);c.fill();c.fillStyle='#B9822B';c.textAlign='left';c.font='bold 11px sans-serif';c.fillText('ritorno '+payYear+'a',X(payYear)+6,Y(cum[payYear])-6);}c.fillStyle='#2C7A4B';c.beginPath();c.arc(X(n-1),Y(cum[n-1]),4,0,7);c.fill();c.fillStyle='#8a97a0';c.textAlign='center';c.font='10px sans-serif';for(let i=0;i<n;i+=(n>26?10:5))c.fillText(i,X(i),h-6);}
+function drawBars(cv,labels,vals,opt){opt=opt||{};const{c,w,h}=setup(cv);const padL=44,padR=8,padT=12,padB=20;const min=Math.min(0,...vals),max=Math.max(...vals,opt.ref||0);const n=vals.length;const bw=(w-padL-padR)/n*0.7;const Y=v=>padT+(h-padT-padB)*(1-(v-min)/((max-min)||1));c.strokeStyle='#eef1ef';c.fillStyle='#8a97a0';c.font='10px sans-serif';c.textAlign='right';const step=niceNum((max-min)/4);for(let g=Math.ceil(min/step)*step;g<=max;g+=step){c.beginPath();c.moveTo(padL,Y(g));c.lineTo(w-padR,Y(g));c.stroke();c.fillText(opt.money?(g/1000).toFixed(0)+'k':Math.round(g),padL-5,Y(g)+3);}for(let i=0;i<n;i++){const x=padL+(w-padL-padR)*(i+0.5)/n;const v=vals[i];c.fillStyle=v<0?'#C0504D':'#2C7A4B';const y0=Y(0),y1=Y(v);c.fillRect(x-bw/2,Math.min(y0,y1),bw,Math.abs(y1-y0));}if(opt.ref){c.strokeStyle='#C0504D';c.setLineDash([4,3]);c.beginPath();c.moveTo(padL,Y(opt.ref));c.lineTo(w-padR,Y(opt.ref));c.stroke();c.setLineDash([]);}c.fillStyle='#8a97a0';c.textAlign='center';c.font='10px sans-serif';for(let i=0;i<n;i+=(n>26?5:1))c.fillText(labels[i],padL+(w-padL-padR)*(i+0.5)/n,h-6);}
+function drawPie(cv,autoc,imm){const{c,w,h}=setup(cv);const cx=w*0.32,cy=h/2,r=Math.min(w*0.26,h*0.38);const tot=autoc+imm||1;const a1=autoc/tot*Math.PI*2;c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,-Math.PI/2,-Math.PI/2+a1);c.closePath();c.fillStyle='#2C7A4B';c.fill();c.beginPath();c.moveTo(cx,cy);c.arc(cx,cy,r,-Math.PI/2+a1,3*Math.PI/2);c.closePath();c.fillStyle='#E0A33E';c.fill();c.font='12px sans-serif';c.textAlign='left';c.fillStyle='#2C7A4B';c.fillRect(w*0.6,cy-26,12,12);c.fillStyle='#233';c.fillText('Autoconsumo',w*0.6+18,cy-16);c.fillStyle='#8a97a0';c.fillText(Math.round(autoc).toLocaleString('it-IT')+' kWh',w*0.6+18,cy-2);c.fillStyle='#E0A33E';c.fillRect(w*0.6,cy+8,12,12);c.fillStyle='#233';c.fillText('Immesso in rete',w*0.6+18,cy+18);c.fillStyle='#8a97a0';c.fillText(Math.round(imm).toLocaleString('it-IT')+' kWh',w*0.6+18,cy+32);}
+
+function faldaHTML(f,i){
+  return `<div class="falda"><div class="fh"><b>Falda ${i+1}</b>${S.falde.length>1?`<button class="btn del mini" data-del="${i}">🗑 rimuovi</button>`:''}</div>
+  <div class="fields">
+    <div class="f"><label>Potenza <span class="u">(kWp)</span></label><input type="number" step="0.01" inputmode="decimal" data-face="${i}" data-fk="kwp" value="${f.kwp}"></div>
+    <div class="f"><label>Inclinazione <span class="u">(°)</span></label><input type="number" step="1" data-face="${i}" data-fk="tilt" value="${f.tilt}"></div>
+    <div class="f"><label>Azimut <span class="u">(0=S,-90=E,90=O)</span></label><input type="number" step="1" data-face="${i}" data-fk="azimuth" value="${f.azimuth}"></div>
+    <div class="f"><label>Resa <span class="u">(kWh/kWp)</span></label><input type="number" step="1" data-face="${i}" data-fk="resa" value="${f.resa}"></div>
+    <div class="f" style="align-self:end"><button class="btn gold mini" data-pvface="${i}">🛰 PVGIS</button></div>
+  </div></div>`;
+}
+function buildForm(){
+  let html=`<details class="sec" open><summary>☀️ Impianto e falde<span class="chev">▶</span></summary>
+    <div class="fields">
+      <div class="f"><label>Degrado pannelli <span class="u">(%/anno)</span></label><input type="number" step="0.01" data-k="degr" value="${S.degr}"><div class="hint">tipico 0,3–0,5%</div></div>
+    </div>
+    <div class="faldeTot" id="faldeTot"></div>
+    <div id="faldeList">${S.falde.map(faldaHTML).join('')}</div>
+    <div style="padding:0 15px 12px"><button class="btn primary mini" id="addFace">➕ Aggiungi falda</button></div>
+    <div class="pvgis"><b>🛰️ Produzione da PVGIS (Commissione UE)</b>
+      <div class="fields row" style="grid-template-columns:repeat(auto-fit,minmax(120px,1fr))">
+        <div class="f"><label>Latitudine</label><input type="number" step="0.001" data-k="lat" value="${S.lat}"></div>
+        <div class="f"><label>Longitudine</label><input type="number" step="0.001" data-k="lon" value="${S.lon}"></div>
+        <div class="f"><label>Perdite (%)</label><input type="number" step="1" data-k="loss" value="${S.loss}"></div>
+        <div class="f" style="align-self:end"><button class="btn gold mini" id="pvAll">Calcola tutte le falde</button></div>
+      </div>
+      <div class="msg" id="pvgisMsg">Premi il tasto 🛰 di una falda. Se apri l'app da file locale, il browser blocca la chiamata diretta: in quel caso l'app apre PVGIS con i tuoi parametri e ti basta <b>copiare-incollare</b> il risultato (il numero viene estratto in automatico).</div>
+    </div>
+  </details>`;
+  SECTIONS.forEach(s=>{
+    html+=`<details class="sec"><summary>${s.t}<span class="chev">▶</span></summary><div class="fields">`;
+    s.f.forEach(([k,lab,u,step,hint])=>{html+=`<div class="f"><label>${lab} <span class="u">(${u})</span></label><input type="number" step="${step}" inputmode="decimal" data-k="${k}" value="${S[k]}">${hint?`<div class="hint">${hint}</div>`:''}</div>`;});
+    if(s.rata)html+=`<div class="f ro"><label>Rata mensile <span class="u">(€/mese)</span></label><input type="text" id="rataOut" readonly></div>`;
+    html+='</div></details>';
+  });
+  document.getElementById('form').innerHTML=html;
+  bindForm();updateRata();
+}
+function bindForm(){
+  document.querySelectorAll('input[data-k]').forEach(inp=>inp.addEventListener('input',e=>{S[e.target.dataset.k]=e.target.value===''?0:parseFloat(e.target.value);render();updateRata();}));
+  document.querySelectorAll('input[data-face]').forEach(inp=>inp.addEventListener('input',e=>{const i=+e.target.dataset.face;S.falde[i][e.target.dataset.fk]=e.target.value===''?0:parseFloat(e.target.value);render();}));
+  document.getElementById('addFace').addEventListener('click',()=>{S.falde.push(newFalda());buildForm();render();});
+  document.querySelectorAll('[data-del]').forEach(b=>b.addEventListener('click',e=>{S.falde.splice(+e.target.dataset.del,1);buildForm();render();}));
+  document.querySelectorAll('[data-pvface]').forEach(b=>b.addEventListener('click',e=>pvgisFace(+e.target.dataset.pvface)));
+  document.getElementById('pvAll').addEventListener('click',pvgisAll);
+}
+function updateRata(){const p=P();const el=document.getElementById('rataOut');if(el)el.value=eur(p.rata)+' /mese';}
+
+async function pvgisFace(i){
+  const msg=document.getElementById('pvgisMsg');const f=S.falde[i];
+  const url="https://re.jrc.ec.europa.eu/api/v5_2/PVcalc?lat="+S.lat+"&lon="+S.lon+"&peakpower="+(num(f.kwp)||1)+"&loss="+S.loss+"&angle="+f.tilt+"&aspect="+f.azimuth+"&mountingplace=building&outputformat=json";
+  msg.innerHTML="⏳ PVGIS falda "+(i+1)+"…";
+  try{
+    const r=await fetch(url);if(!r.ok)throw new Error("HTTP "+r.status);
+    const j=await r.json();setResa(i,j.outputs.totals.fixed.E_y);return true;
+  }catch(e){
+    try{window.open(url,'_blank');}catch(_){}
+    msg.innerHTML="Il calcolo automatico è bloccato dal browser (app aperta da file locale). Ho aperto <b>PVGIS</b> per la <b>Falda "+(i+1)+"</b> in una nuova scheda.<br>1) In quella scheda: <b>Ctrl+A</b> poi <b>Ctrl+C</b> (seleziona e copia tutto).<br>2) Torna qui, incolla sotto e premi Applica:"+
+      "<textarea id='pvPaste' rows='2' style='width:100%;margin-top:6px;border-radius:8px;border:1px solid #cdd8d1;padding:8px;font-size:13px' placeholder='Incolla qui il testo copiato da PVGIS (oppure solo la produzione annua in kWh)'></textarea>"+
+      "<button class='btn primary mini' id='pvApply' style='margin-top:6px'>Applica alla Falda "+(i+1)+"</button> &nbsp;<a href='"+url+"' target='_blank' style='font-size:12px'>riapri PVGIS</a>";
+    const btn=document.getElementById('pvApply');if(btn)btn.addEventListener('click',()=>applyPaste(i));
+    return false;
+  }
+}
+function setResa(i,ey){const f=S.falde[i];f.resa=Math.round(ey/(num(f.kwp)||1));buildForm();render();document.getElementById('pvgisMsg').innerHTML="✅ Falda "+(i+1)+": "+Math.round(ey).toLocaleString('it-IT')+" kWh/anno · resa "+f.resa+" kWh/kWp.";}
+function applyPaste(i){
+  const el=document.getElementById('pvPaste');if(!el)return;const t=el.value||"";let ey=null;
+  const m=t.match(/"E_y"\s*:\s*([0-9]+(?:\.[0-9]+)?)/);
+  if(m){ey=parseFloat(m[1]);}
+  else{let c=t.replace(/[^0-9.,]/g,'').replace(/\.(?=[0-9]{3}(\D|$))/g,'').replace(',','.');const v=parseFloat(c);if(!isNaN(v)&&v>0)ey=v;}
+  if(!ey||ey<=0){document.getElementById('pvgisMsg').innerHTML="⚠️ Non ho trovato il valore. Incolla il testo copiato da PVGIS (contiene E_y) oppure scrivi solo la produzione annua in kWh.";return;}
+  setResa(i,ey);
+}
+async function pvgisAll(){for(let i=0;i<S.falde.length;i++){const ok=await pvgisFace(i);if(!ok)break;}}
+
+document.getElementById('horizonSeg').addEventListener('click',e=>{if(e.target.dataset.h){horizon=+e.target.dataset.h;document.querySelectorAll('#horizonSeg button').forEach(b=>b.classList.toggle('on',b===e.target));render();}});
+document.getElementById('resetBtn').addEventListener('click',()=>{if(confirm('Ripristinare tutti i valori di esempio?')){S=Object.assign({},DEF);S.falde=DEFAULT_FALDE();buildForm();render();}});
+window.addEventListener('resize',()=>{clearTimeout(window._rz);window._rz=setTimeout(render,150);});
+buildForm();render();
+</script>
+</body>
+</html>
